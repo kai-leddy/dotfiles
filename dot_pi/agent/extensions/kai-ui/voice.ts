@@ -6,7 +6,7 @@
  * and setStatus("voice", text). attachVoice() wraps both: the widget is dropped, and the status text is
  * parsed into a state that the editor draws in a fixed-width label, so nothing moves.
  *
- *   hold space:   󰍬 ▰▰▰▱▱▱▱▱ hold        recording:  󰍬 ⣀⣤⣶⣿⣶⣤⣀ 0:03        done:  󰍬 transcribing
+ *   hold space:   󰍬 ●●··· hold        recording:  󰍬 ⣀⣤⣶⣿⣶⣤⣀ 0:03        done:  󰍬 transcribing
  *
  * The footer keeps only the idle "MIC LOCAL" chip, as an icon (see statuses.ts).
  */
@@ -17,7 +17,6 @@ import { join as joinPath } from "node:path";
 import type { ExtensionUIContext, Theme } from "@earendil-works/pi-coding-agent";
 import { icons } from "./icons.ts";
 import { paint } from "./palette.ts";
-import { progressBar } from "./widgets.ts";
 
 type VoiceState = "none" | "warmup" | "recording" | "transcribing";
 
@@ -30,6 +29,7 @@ const WARMUP_GRACE_MS = 150;
 const FRAME_MS = 100;
 const WAVE = ["⣀", "⣤", "⣶", "⣿", "⣶", "⣤"];
 const WAVE_CELLS = 8;
+const HOLD_DOTS = 5;
 
 /** Where pi-listen's current state is, parsed from its status text, with a timer for the animation. */
 export class VoiceIndicator {
@@ -70,9 +70,12 @@ export class VoiceIndicator {
 		const elapsed = Date.now() - this.since;
 		const mic = (color: "mauve" | "red" | "yellow") => paint(theme, color, icons.mic);
 		switch (this.state) {
-			case "warmup":
+			case "warmup": {
 				if (elapsed < WARMUP_GRACE_MS) return undefined;
-				return `${mic("mauve")} ${progressBar(theme, elapsed / this.holdMs, WAVE_CELLS, "mauve")} ${paint(theme, "subtext", "hold")}`;
+				const filled = Math.min(HOLD_DOTS, Math.max(0, Math.round((elapsed / this.holdMs) * HOLD_DOTS)));
+				const dots = paint(theme, "mauve", "●".repeat(filled)) + paint(theme, "overlay", "·".repeat(HOLD_DOTS - filled));
+				return `${mic("mauve")} ${dots} ${paint(theme, "subtext", "hold")}`;
+			}
 			case "recording": {
 				const tick = Math.floor(elapsed / FRAME_MS);
 				const wave = Array.from({ length: WAVE_CELLS }, (_, i) => WAVE[(tick + i) % WAVE.length]).join("");

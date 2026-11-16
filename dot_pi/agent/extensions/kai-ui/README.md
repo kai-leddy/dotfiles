@@ -56,14 +56,18 @@ observes the editor's protected bottom-border hook to locate autocomplete sugges
 - `/kai-ui` switches the layer off and on. Vim editing stays active; switching recreates the
   editor, so its mode and undo history reset. Tool cards and messages already drawn keep their style.
 - `pi-vim` is installed as a filtered package and loaded by kai-ui before it frames the editor.
-  The Vim mode label is on the top rule. Pi's working spinner appears on a separate row.
+  The Vim mode label is on the top rule. The frame keeps its mode colour but removes its
+  reverse-video block, and isolates the voice and other border labels from adjacent ANSI styles.
+  Insert follows the current input border colour. Normal, Visual and Ex use the theme's
+  `success`, `mdCode` and `warning` colours. Change these with `piVim.labelSync` and
+  `piVim.modeColors` in `~/.pi/agent/settings.json`. Pi's working spinner appears on a separate row.
 
 ## Type checking
 
 The `devDependencies` are only for types and editor support; Pi supplies the real modules.
 
 ```fish
-npm install; and npm run check
+npm install; and npm run check; and npm test
 ```
 
 kai-ui is left out of `pi compile` (`--exclude kai-ui`) so edits load straight away. To

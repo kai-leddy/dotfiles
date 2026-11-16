@@ -10,6 +10,15 @@ const MIN_RULE = 20;
 
 type Label = (maxWidth: number) => string | undefined;
 
+/** Keep pi-vim's mode colours, but remove its reverse-video block on border labels. */
+function softenModeLabel(line: string): string {
+	return line.replace(/\x1b\[7m([\s\S]*?)\x1b\[27m/g, (match, content: string) => {
+		const label = stripVTControlCharacters(content).trimStart();
+		const modes = ["INSERT", "NORMAL", "VISUAL", "V-LINE", "EX"];
+		return label && modes.some((mode) => label.startsWith(mode) || mode.startsWith(label)) ? content : match;
+	});
+}
+
 /**
  * Replace only an uninterrupted run of border dashes. This leaves Vim's mode
  * label and Pi's scroll hints intact, even when either is on the other edge.
@@ -24,7 +33,9 @@ function putLabel(line: string, label: string | undefined, side: "left" | "right
 	if (!run || run.index === undefined) return line;
 	// The prefix may contain wide characters (for example an EX command).
 	const start = visibleWidth(text.slice(0, run.index)) + (side === "right" ? run[0].length - width : 0);
-	return sliceByColumn(line, 0, start) + ` ${label} ` + sliceByColumn(line, start + width, visibleWidth(line) - start - width);
+	// A slice ending at an ANSI boundary can omit the closing reset. Isolate
+	// the label, then let the suffix restore the border's original style.
+	return sliceByColumn(line, 0, start) + `\x1b[0m ${label} \x1b[0m` + sliceByColumn(line, start + width, visibleWidth(line) - start - width);
 }
 
 /**
@@ -58,9 +69,12 @@ export function frameEditor(editor: CustomEditor, topRight: Label, bottomLeft: L
 			return originalRender.call(editor, width).map((line) => truncateToWidth(line, width, ""));
 		}
 
-		const top = putLabel(putLabel(lines[0]!, topLeft(Math.max(0, innerWidth - MIN_RULE - 2)), "left"),
+		const isVim = typeof (editor as unknown as { getMode?: unknown }).getMode === "function";
+		const topRule = isVim ? softenModeLabel(lines[0]!) : lines[0]!;
+		const bottomRuleLine = isVim ? softenModeLabel(lines[bottom]!) : lines[bottom]!;
+		const top = putLabel(putLabel(topRule, topLeft(Math.max(0, innerWidth - MIN_RULE - 2)), "left"),
 			topRight(Math.max(0, innerWidth - MIN_RULE - 2)), "right");
-		const bottomLine = putLabel(lines[bottom]!, bottomLeft(Math.max(0, innerWidth - MIN_RULE - 2)), "left");
+		const bottomLine = putLabel(bottomRuleLine, bottomLeft(Math.max(0, innerWidth - MIN_RULE - 2)), "left");
 		const side = editor.borderColor("│");
 		return lines.map((line, i) => {
 			let result: string;
