@@ -234,7 +234,12 @@ sbar.exec(query_workspaces, function(workspaces_and_monitors)
 	end, { delay = 0.25, name = "aerospace monitors + windows" })
 
 	sbar.exec("aerospace list-workspaces --focused", function(focused_workspace)
-		local focused = focused_workspace:match("^%s*(.-)%s*$")
+		local focused = tostring(focused_workspace):match("^%s*(.-)%s*$")
+		-- aerospace can answer with nothing (or a workspace with no item yet)
+		-- while it's starting up.
+		if not workspaces[focused] then
+			return
+		end
 		workspaces[focused]:set({
 			icon = { highlight = true },
 			label = { highlight = true },

@@ -44,6 +44,9 @@ local function log(message)
 	end
 end
 
+--- Appends to the debug log (only when settings.settle.debug is on).
+M.log = log
+
 if cfg.debug then
 	local file = io.open(log_path, "w")
 	if file then

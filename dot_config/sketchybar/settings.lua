@@ -18,6 +18,12 @@ return {
 	-- `max_wait` in total), then run once. `debug` logs every raw event and
 	-- every flush to /tmp/sketchybar-settle.log; turn it off when you're done.
 	settle = { wait = 2, max_wait = 10, debug = false },
+	-- See sleep_guard.lua. The bar is emptied before a sleep and reloaded once
+	-- no wake or display event has arrived for `wait` seconds (at most
+	-- `max_wait` after the first one). A wake with the DisplayLink monitors
+	-- sends display events for about 20 seconds. The bar comes back by
+	-- restarting this launchd job (the one `brew services` created).
+	sleep_guard = { wait = 3, max_wait = 30, launchd_label = "sh.brew.sketchybar" },
 	bar = {
 		gap = gap,
 		item_height = item_height,

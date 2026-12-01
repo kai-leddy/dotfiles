@@ -15,6 +15,7 @@ so saving a file reloads the bar.
 | `utils.lua` | Display helpers (`get_display_lengths`, `watch_display_lengths`). |
 | `debounce.lua` | `trailing` and `single_flight`, see below. |
 | `settle.lua` | Shared "wait for the burst to end, then refresh once" event bus, see below. |
+| `sleep_guard.lua` | Empties the bar before a sleep and reloads it once the wake settles, see below. |
 | `items/` | One file per item. `items/init.lua` sets the order. |
 | `helpers/` | Shell scripts the items call. |
 
@@ -77,6 +78,47 @@ twice per file. They now register a callback with
 made while loading collapse into a single initial query, and display changes
 re-run it once per settled burst.
 
+## Why there is a sleep guard
+
+The settle bus only covers what the Lua side does. Sketchybar itself gives
+every item its own window, and on every display added, removed, moved or
+resized event (and twice on `system_woke`) it destroys all of them and opens
+them again. A wake with the two DisplayLink monitors sends dozens of those
+events in about 20 seconds. On 1 Dec 2026 that meant ~7,500 "transaction timed
+out" errors from WindowServer and ~3,000 "invalid context" errors from
+sketchybar in the first 30 seconds, and afterwards sketchybar owned 207 windows
+where a clean load has 72. DisplayLink's screen capture also lists every window
+about once a second, so leftover windows keep costing CPU.
+
+`sleep_guard.lua` removes every item except its own hidden one on
+`system_will_sleep`, so those resets have almost nothing to rebuild. Once no
+`system_woke`, `screen_unlocked` or `display_change` has arrived for
+`settings.sleep_guard.wait` seconds (default 3, at most `max_wait`, default
+30), it restarts the sketchybar process through launchd
+(`settings.sleep_guard.launchd_label`, the `brew services` job). The bar is
+empty for a few seconds after a wake. If a sleep is cancelled, a routine check
+brings the bar back after about a minute.
+
+It restarts instead of running `sketchybar --reload` because the DisplayLink
+monitors can come back from a wake with new display IDs. The running process
+keeps the old ones, and after a plain reload its bars on the external monitors
+never draw. If the bar ever goes missing on the externals (say after a hotload
+reload following a dock reconnect), restart it:
+
+```fish
+launchctl kickstart -k gui/(id -u)/sh.brew.sketchybar
+```
+
+Test it without sleeping:
+
+```fish
+sketchybar --trigger system_will_sleep   # bar empties
+sketchybar --trigger system_woke         # bar comes back ~3 s later
+```
+
+With `settings.settle.debug` on, the strip and the reload show up in
+`/tmp/sketchybar-settle.log`.
+
 ## `debounce.lua`
 
 Both helpers use `sbar.delay`, so they only work once the event loop is running.
@@ -134,3 +176,5 @@ sketchybar --trigger system_woke
 - Bar still busy right after unlock: raise `settle.wait`, or raise the `delay`
   of the heaviest handlers.
 - Things feel slow to update after plugging in a monitor: lower `settle.wait`.
+- Bar comes back mid-burst after a wake (still laggy): raise `sleep_guard.wait`.
+  Bar takes too long to come back: lower it.

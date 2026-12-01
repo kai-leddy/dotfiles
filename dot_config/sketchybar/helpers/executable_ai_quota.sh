@@ -9,7 +9,10 @@
 # (~/.pi/agent/extensions/pi-usage-bar.ts). Providers without credentials are
 # left out. If a live request fails (or pi's Claude token has expired; it's only
 # refreshed while pi uses it, and refreshing it here would log pi out), the last
-# value pi cached in ~/.cache/pi-usage-bar.json is used and marked stale.
+# value pi cached in ~/.cache/pi-usage-bar.json is used and marked stale. A
+# failed provider with nothing cached comes back as just {"stale":true}, and an
+# expired Claude token adds "expired":true (retrying won't help until pi renews
+# it), so items/ai.lua can tell when a quick retry is worth it.
 
 set -u
 export PATH="/opt/homebrew/bin:$PATH"
@@ -32,14 +35,14 @@ secret() {
 auth() { jq -r "$1 // empty" "$AUTH" 2>/dev/null; }
 get() { curl -sf -m 8 "$@"; }
 
-# Each fetcher prints one JSON object, prints nothing on failure, or returns 99
-# when there are no credentials.
+# Each fetcher prints one JSON object, prints nothing on failure, returns 99
+# when there are no credentials, or returns 98 when they have expired.
 claude() {
 	local token expires
 	token=$(auth '.anthropic.access')
 	expires=$(auth '.anthropic.expires')
 	[ -n "$token" ] || return 99
-	[ "${expires:-0}" -gt "$now_ms" ] || return 0
+	[ "${expires:-0}" -gt "$now_ms" ] || return 98
 	# The most-used window (5h, weekly, extra usage...) is the binding one.
 	get https://api.anthropic.com/api/oauth/usage \
 		-H "authorization: Bearer $token" \
@@ -104,12 +107,15 @@ wait
 
 out='{}'
 for p in "${providers[@]}"; do
-	[ "$(cat "$tmp/$p.status")" = 99 ] && continue
+	status=$(cat "$tmp/$p.status")
+	[ "$status" = 99 ] && continue
 	value=$(cat "$tmp/$p")
 	if [ -z "$value" ]; then
 		[ "$p" = claude ] && key=anthropic || key=$p
 		value=$(cached "$key")
+		[ -n "$value" ] || value='{"stale":true}'
+		[ "$status" = 98 ] && value=$(jq -c '. + {expired: true}' <<<"$value")
 	fi
-	[ -n "$value" ] && out=$(jq -c --arg p "$p" --argjson v "$value" '.[$p] = $v' <<<"$out")
+	out=$(jq -c --arg p "$p" --argjson v "$value" '.[$p] = $v' <<<"$out")
 done
 printf '%s\n' "$out"

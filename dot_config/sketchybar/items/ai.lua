@@ -8,6 +8,11 @@
 -- Providers it doesn't return (no credentials) are hidden. Values it could
 -- only get second-hand (this session's last good reading, or failing that
 -- pi's cache) are dimmed. Click the pill to refresh.
+--
+-- A failed fetch is retried after 30 s, then 1, 2, 4 and 8 minutes. Straight
+-- after a wake the network often isn't back yet, and without the retry the
+-- pill kept showing the last reading from before the sleep (e.g. last month's
+-- Copilot usage after it had reset) until the next regular poll.
 
 local colors = require("colors")
 local icons = require("icons")
@@ -55,7 +60,7 @@ local poll = sbar.add("item", "ai.poll", {
 	position = "left",
 	drawing = false,
 	updates = true,
-	update_freq = 3600, -- hourly; click the pill to refresh sooner
+	update_freq = 900, -- every 15 minutes; click the pill to refresh sooner
 })
 
 local spacers = { pill_group.spacer("left") }
@@ -86,26 +91,56 @@ for _, spacer in ipairs(spacers) do
 end
 pill_group.bracket(members)
 
-local function update()
+local retry_delays = { 30, 60, 120, 240, 480 }
+local retry_count = 0
+-- Bumped to cancel a pending retry when a fresh update starts.
+local retry_generation = 0
+
+local fetch
+
+local function schedule_retry()
+	retry_count = retry_count + 1
+	local delay = retry_delays[retry_count]
+	if not delay then
+		return -- give up until the next poll, wake or click
+	end
+	retry_generation = retry_generation + 1
+	local mine = retry_generation
+	sbar.delay(delay, function()
+		if mine == retry_generation then
+			fetch()
+		end
+	end)
+end
+
+fetch = function()
 	sbar.exec(command, function(quotas)
 		if type(quotas) ~= "table" then
+			schedule_retry()
 			return
 		end
 		local any = false
+		local failed = false
 		for _, provider in ipairs(providers) do
 			local quota = quotas[provider.key]
-			local shown = type(quota) == "table" and type(quota.remaining) == "number"
+			if type(quota) ~= "table" then
+				quota = nil
+			end
+			if quota and quota.stale and not quota.expired then
+				failed = true
+			end
+			-- pi's cache can be days old (any pi session rewrites it from
+			-- memory), so prefer this session's last good reading.
+			if quota and quota.stale and provider.last then
+				quota.kind, quota.remaining = provider.last.kind, provider.last.remaining
+			elseif quota and not quota.stale then
+				provider.last = { kind = quota.kind, remaining = quota.remaining }
+			end
+			local shown = quota ~= nil and type(quota.remaining) == "number"
 			if provider.separator then
 				provider.separator:set({ drawing = shown and any })
 			end
 			if shown then
-				-- pi's cache can be days old (any pi session rewrites it from
-				-- memory), so prefer this session's last good reading.
-				if quota.stale and provider.last then
-					quota.remaining = provider.last
-				elseif not quota.stale then
-					provider.last = quota.remaining
-				end
 				provider.item:set({
 					drawing = true,
 					icon = { color = quota.stale and colors.overlay0 or provider.color },
@@ -122,7 +157,19 @@ local function update()
 		for _, spacer in ipairs(spacers) do
 			spacer:set({ drawing = any })
 		end
+		if failed then
+			schedule_retry()
+		else
+			retry_count = 0
+		end
 	end)
+end
+
+-- A fresh trigger (poll, wake, click) starts the retry sequence over.
+local function update()
+	retry_count = 0
+	retry_generation = retry_generation + 1
+	fetch()
 end
 
 poll:subscribe({ "routine", "forced" }, update)

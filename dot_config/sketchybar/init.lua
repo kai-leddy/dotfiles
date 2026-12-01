@@ -27,6 +27,7 @@ sbar.begin_config()
 require("bar")
 require("default")
 require("items")
+require("sleep_guard")
 
 sbar.hotload(true)
 sbar.end_config()
