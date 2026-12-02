@@ -65,6 +65,9 @@ observes the editor's protected bottom-border hook to locate autocomplete sugges
 ## Type checking
 
 The `devDependencies` are only for types and editor support; Pi supplies the real modules.
+Keep the Pi packages pinned to the installed Pi version (`pi-bolt --version`). `overrides` lifts
+`minimatch` and `cross-spawn` past the vulnerable versions Pi pins exactly; drop each once Pi's
+own pin is patched.
 
 ```fish
 npm install; and npm run check; and npm test
