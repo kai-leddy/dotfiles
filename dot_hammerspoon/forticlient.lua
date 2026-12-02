@@ -113,7 +113,9 @@ function M.connect()
 	if connect_timer then
 		connect_timer:stop()
 	end
-	connect_timer = hs.timer.doEvery(0.5, function(timer)
+	-- hs.timer callbacks get no arguments, so stop the timer via the upvalue.
+	local timer
+	timer = hs.timer.doEvery(0.5, function()
 		attempts = attempts + 1
 		local ok, pressed = pcall(pressConnect)
 		if not ok then
@@ -124,8 +126,12 @@ function M.connect()
 				logger.e("Gave up looking for the Connect button; is the tunnel name right?")
 			end
 			timer:stop()
+			if connect_timer == timer then
+				connect_timer = nil
+			end
 		end
 	end)
+	connect_timer = timer
 end
 
 function M.disconnect()
