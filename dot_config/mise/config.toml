@@ -1,5 +1,5 @@
 [tools]
 neovim = "latest"
 node = "latest"
-"pypi:mnemosyne-memory" = "latest"
+"pypi:mnemosyne-memory" = { version = "latest", python = "3.15" }
 uv = "latest"
