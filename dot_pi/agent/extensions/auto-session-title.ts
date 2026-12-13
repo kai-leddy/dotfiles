@@ -21,12 +21,7 @@ import { uuidv7 } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const ENTRY_TYPE = "auto-session-title";
-const CANDIDATE_MODELS = [
-	"anthropic/claude-haiku-5-5",
-	"github-copilot/claude-haiku-5.5",
-	"anthropic/claude-haiku-4-5",
-	"github-copilot/claude-haiku-4.5",
-];
+const CANDIDATE_MODELS = ["github-copilot/gpt-5.6-luna"];
 const MAX_TITLE_CHARS = 48;
 const MAX_PROMPT_CHARS = 2000;
 // Short follow-ups ("yes", "try again now") never rename an existing title.
