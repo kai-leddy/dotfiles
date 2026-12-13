@@ -8,25 +8,21 @@ Install `chezmoi`, then restore at least one private age identity corresponding
 with the recipients configured in `.chezmoi.toml.tmpl` to
 `~/.config/sops/age/keys.txt` with mode `600`. The identity is private key
 material: never commit it or send it with the repository. The recipient set is
-the same four-key set used by the homelab repository's `.sops.yaml`.
+the same post-quantum key set as `x-recipients.all` in the homelab repository's
+`.sops.yaml`. It needs age >= 1.3; create a key with
+`age-keygen -pq -o ~/.config/sops/age/keys.txt`.
 
 ```sh
 chezmoi init --ssh kai-leddy
 ```
 
-Before the first `chezmoi apply`, set the local machine identifier in
-`~/.config/chezmoi/chezmoi.toml`:
-
-```toml
-[data]
-    machine = "work-laptop"
-```
-
-Use `machine = "main-pc"` on the main PC. This config file lives outside the
-Dotfiles repository, so the value stays local to each machine. If the file
-already has a `[data]` section, add `machine` to it instead of adding a second
-section. On a reinstall, check or restore this value before applying the
-Dotfiles, or host-specific templates will use their default settings.
+`chezmoi init` asks for the local machine identifier: `work-laptop` on the work
+laptop, `main-pc` on the main PC. It is stored as `[data] machine` in
+`~/.config/chezmoi/chezmoi.toml`, which lives outside the Dotfiles repository,
+so the value stays local to each machine. Re-running `chezmoi init` (for
+example after the config template changes) keeps the existing value instead
+of asking again. On a reinstall, check or restore this value before applying
+the Dotfiles, or host-specific templates will use their default settings.
 
 Then apply the configuration:
 
@@ -44,12 +40,17 @@ chezmoi execute-template '{{ .machine }}'
 ## Secrets
 
 Use chezmoi's native age encryption for secrets. `.chezmoi.toml.tmpl` configures
-the same four age recipients as the homelab repository's `.sops.yaml`, so any of
-those identities can decrypt the encrypted source files. The local identity is
+the same post-quantum age recipients (`age1pq1...`) as the homelab repository's
+`.sops.yaml`, so any of those identities can decrypt the encrypted source files.
+Legacy X25519 keys (`age1...` with no `pq`) must not be added; see
+<https://age-encryption.org/pq-warning>. The local identity is
 read from `~/.config/sops/age/keys.txt`; keep the private key outside the
 Dotfiles repository and back it up securely. Do not generate a separate
 recipient unless you also add it to the configured recipient list and
-re-encrypt the managed files.
+re-encrypt the managed files. After changing the recipient list, update the
+`recipients` in your local `~/.config/chezmoi/chezmoi.toml` too (or re-run
+`chezmoi init` and restore `[data]`), then re-encrypt each `encrypted_` file,
+for example with `chezmoi edit`.
 
 Encrypted source files are stored in the repository with the `encrypted_`
 attribute in their source names; chezmoi decrypts them when applying to the
