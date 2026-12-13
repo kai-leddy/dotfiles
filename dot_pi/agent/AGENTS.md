@@ -10,6 +10,7 @@
   - Use `bat` instead of `cat` for viewing text files.
 - Check that a preferred tool is installed before using it, and fall back to the standard Unix utility when it is unavailable or when its semantics are a better fit (for example, scripts requiring strict POSIX portability).
 - When a request names multiple distinct tasks in one message, add each as an entry in the `todo` tool right away, even if individually small — track them as separate items regardless of size.
+- Always update the `todo` list before and after each task: mark an item in progress before starting it, and mark it done (or update it) as soon as it is finished.
 - When current web content or external facts are required, use the official Exa MCP (`web_search_exa`, `web_fetch_exa`, `web_search_advanced_exa`) through `codemode`; discover its tools with `searchTools()` only when web research is actually needed.
 - When completing a task requires checking documentation for a tool, library, or language to get it right, use context7 (`ctx7_library` then `ctx7_docs`) rather than relying on memory.
 - Before saying a set of changes is done, run diagnostics on what you changed (linting, type checking, formatting) and resolve any issues. Take the commands from the repo (AGENTS.md, README, package.json scripts, Makefile, mise tasks, CI config) rather than guessing. No language server is installed, so these commands are the only check. If you can't find or run them, or an issue can't be fixed, say so instead of calling the work done.
