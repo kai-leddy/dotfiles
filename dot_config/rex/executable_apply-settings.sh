@@ -7,6 +7,10 @@ set -euo pipefail
 rex_do() { rex do "$@" >/dev/null; }
 S=client.setting
 
+# The Nerd Font "Mono" variant squeezes icons into one cell, so they render
+# tiny. The plain variant matches Ghostty and keeps them full size.
+rex_do $S.terminal.typography.font value="FantasqueSansM Nerd Font"
+
 # Make agent status (working / blocked / done / error) obvious.
 rex_do $S.notifications.activity.tab_activity value=true
 rex_do $S.notifications.activity.system_notifications value=true

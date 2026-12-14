@@ -34,6 +34,7 @@ return {
 	["Pages"] = "󰈙",
 	["Preview"] = "",
 	["Postman"] = "",
+	["Rex"] = "󱍢",
 	["Safari"] = "",
 	["SF Symbols"] = "",
 	["Slack"] = "",

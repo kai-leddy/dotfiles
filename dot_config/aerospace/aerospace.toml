@@ -106,6 +106,11 @@ check-further-callbacks = true
 if.app-name-regex-substring = 'iTerm2|Terminal|Ghostty'
 run = 'move-node-to-workspace C'
 
+# Rex matched by bundle ID: "Rex" as a name substring is too loose
+[[on-window-detected]]
+if.app-id = 'com.superlogical.rex'
+run = 'move-node-to-workspace C'
+
 # Force social windows to the social workspace
 [[on-window-detected]]
 if.app-name-regex-substring = 'Slack|Mail|zoom'
