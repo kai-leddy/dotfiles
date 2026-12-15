@@ -5,11 +5,10 @@ rex.bind("f12>f12", "pane.send_key", { key = "f12" })
 
 -- Herdr
 rex.bind("cmd+s", "client.settings")
--- Default shift+cmd+p is taken by pane.rename below
-rex.bind("alt+cmd+p", "client.palette.toggle")
+rex.bind("cmd+p", "client.palette.toggle")
 rex.bind("alt+cmd+r", "client.config.reload")
 rex.bind("f12>shift+r", "client.config.reload")
-rex.bind("cmd+g", "session.switch")
+rex.bind("cmd+g", "pane.go_to")
 rex.bind("shift+cmd+n", "session.new")
 rex.bind("shift+cmd+w", "session.rename")
 rex.bind("shift+cmd+d", "session.close")
