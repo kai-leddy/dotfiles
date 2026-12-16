@@ -22,6 +22,10 @@
  * moves to another session with /new or /resume, the labels it set go back to
  * what they were.
  *
+ * Tab names may carry a status badge (🔴 blocked, ❌ error, ✅ done) put there by
+ * ~/.config/rex/status-badges.lua. Labels are compared without it, and renames
+ * leave it to that script to put back.
+ *
  * PI_AUTO_TITLE_MODEL=provider/model picks the model; PI_AUTO_TITLE=0 turns the
  * model naming off (titles and Rex labels still follow names set with /name).
  * PI_AUTO_TITLE_REX=0 stops the Rex labelling.
@@ -161,6 +165,13 @@ const REX_GENERATED: Record<RexKind, RegExp> = {
 };
 const GENERIC_LABELS = new Set(["", "shell", "terminal", "pi", "pi-bin", "pi-bolt", "bash", "zsh", "fish", "sh"]);
 
+// Added by ~/.config/rex/status-badges.lua; keep the pattern in step with its BADGES.
+const STATUS_BADGE = /^(?:\u{1F534}|\u{274C}|\u{2705}) /u;
+
+function stripBadge(label: string): string {
+	return label.replace(STATUS_BADGE, "");
+}
+
 function replaceable(kind: RexKind, label: string, ours: Set<string>): boolean {
 	return ours.has(label) || GENERIC_LABELS.has(label.toLowerCase()) || REX_GENERATED[kind].test(label);
 }
@@ -239,7 +250,7 @@ async function syncRex(pi: ExtensionAPI, name: string | undefined, ours: Set<str
 	if (!blockId || process.env.PI_AUTO_TITLE_REX === "0") return;
 	const { originals } = rexState();
 	for (const target of await rexTargets(pi, blockId)) {
-		const current = target.label.trim();
+		const current = stripBadge(target.label.trim());
 		if (name) {
 			if (current === name || !replaceable(target.kind, current, ours)) continue;
 			if (!originals.has(target.id) && !ours.has(current)) originals.set(target.id, current);

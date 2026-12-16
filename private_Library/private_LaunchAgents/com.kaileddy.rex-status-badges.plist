@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.kaileddy.rex-status-badges</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/kaileddy/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex</string>
+		<string>--autostart=false</string>
+		<string>do</string>
+		<string>/Users/kaileddy/.config/rex/status-badges.lua</string>
+		<string>--all</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<!-- Rex stops the script when its server goes away; start it again once the app is back. -->
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>StandardOutPath</key>
+	<string>/tmp/rex-status-badges.log</string>
+	<key>StandardErrorPath</key>
+	<string>/tmp/rex-status-badges.log</string>
+</dict>
+</plist>
