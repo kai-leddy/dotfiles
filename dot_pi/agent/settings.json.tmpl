@@ -59,7 +59,7 @@
   "shellPath": "{{ if eq .chezmoi.os "darwin" }}/opt/homebrew/bin/bash{{ else }}/usr/bin/bash{{ end }}",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@gotgenes/pi-subagents\",\"scope\":\"user\"}": "27.0.0",
-    "{\"source\":\"npm:pi-blackhole\",\"scope\":\"user\"}": "0.5.20"
+    "{\"source\":\"npm:pi-blackhole\",\"scope\":\"user\"}": "0.6.0"
   },
   "piVim": {
     "labelPosition": "top-left",
@@ -97,6 +97,12 @@
       "completedAt": "2026-11-06T10:50:06.568Z",
       "source": "migration"
     }
+  },
+  "piBolt": {
+    "packages": [
+      "npm:opensec-pi-fff@0.11.3"
+    ],
+    "packagesOverlay": true
   }
 }
 {{- "" -}}
